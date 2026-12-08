@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daş Kağız Qayçı</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* =========================================================
+   1. RƏNGLƏR (yalnız hazır CSS rəng adları işlədilib)
+   ========================================================= */
+
+/* Açıq rejim */
+:root {
+  --bg:      aliceblue;       /* səhifənin fonu */
+  --card:    white;           /* oyun kartı */
+  --fg:      midnightblue;    /* əsas yazı */
+  --muted:   slategray;       /* ikinci dərəcəli yazı */
+  --line:    gainsboro;       /* çərçivələr */
+  --accent:  royalblue;       /* vurğu rəngi */
+
+  --win:     seagreen;        /* qələbə yazısı */
+  --lose:    crimson;         /* məğlubiyyət yazısı */
+  --draw:    darkgoldenrod;   /* bərabərlik yazısı */
+
+  --win-bg:  honeydew;        /* qələbə fonu */
+  --lose-bg: mistyrose;       /* məğlubiyyət fonu */
+  --draw-bg: lemonchiffon;    /* bərabərlik fonu */
+
+  --font-title: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
+  --font-text:  'Inter', 'Segoe UI', system-ui, sans-serif;
+}
+
+/* Tünd rejim: cihaz tünd rejimdədirsə və istifadəçi açığı seçməyibsə */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg:      black;
+    --card:    darkslategray;
+    --fg:      white;
+    --muted:   darkgray;
+    --line:    dimgray;
+    --accent:  cornflowerblue;
+
+    --win:     lightgreen;
+    --lose:    lightcoral;
+    --draw:    gold;
+
+    --win-bg:  darkgreen;
+    --lose-bg: darkred;
+    --draw-bg: saddlebrown;
+
+    color-scheme: dark;
+  }
+}
+
+/* Tünd rejim: istifadəçi əl ilə tündü seçibsə */
+:root[data-theme="dark"] {
+  --bg:      black;
+  --card:    darkslategray;
+  --fg:      white;
+  --muted:   darkgray;
+  --line:    dimgray;
+  --accent:  cornflowerblue;
+
+  --win:     lightgreen;
+  --lose:    lightcoral;
+  --draw:    gold;
+
+  --win-bg:  darkgreen;
+  --lose-bg: darkred;
+  --draw-bg: saddlebrown;
+
+  color-scheme: dark;
+}
+
+/* =========================================================
+   2. ÜMUMİ GÖRÜNÜŞ
+   ========================================================= */
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-text);
+  font-size: 16px;
+  display: flex;
+  justify-content: center;
+  padding-block: 24px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* Oyun kartı */
+.game {
+  width: 100%;
+  max-width: 560px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+h1 {
+  font-family: var(--font-title);
+  font-weight: 800;
+  font-size: clamp(28px, 7vw, 40px);
+  margin: 0;
+  text-align: center;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.sub {
+  margin: 6px 0 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+/* =========================================================
+   3. REJİM MENYUSU (Robot / Dostla)
+   ========================================================= */
+.modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.modes button {
+  font: inherit;
+  font-weight: 600;
+  color: var(--fg);
+  background: transparent;
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+  padding: 22px 10px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  transition: transform 0.15s, border-color 0.15s;
+}
+
+.modes button:hover {
+  border-color: var(--accent);
+  transform: translateY(-3px);
+}
+
+.modes svg {
+  width: 52px;
+  height: 52px;
+  color: var(--accent);
+}
+
+.modes small {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* =========================================================
+   4. HESAB
+   ========================================================= */
+.score {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.score div {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px;
+  text-align: center;
+  min-width: 0;
+}
+
+.score small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  overflow-wrap: anywhere;
+}
+
+.score b {
+  font-family: var(--font-title);
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* =========================================================
+   5. ARENA (iki oyunçunun seçimi)
+   ========================================================= */
+.arena {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.side span {
+  color: var(--muted);
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* Seçimin göstərildiyi qutu */
+.slot {
+  width: 100%;
+  max-width: 140px;
+  aspect-ratio: 1;
+  border: 2px dashed var(--line);
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+}
+
+/* Qutuda seçim varsa */
+.slot.filled {
+  border-style: solid;
+  border-color: var(--accent);
+}
+
+.slot svg {
+  width: 62%;
+  height: 62%;
+}
+
+/* Gizli seçim üçün "?" işarəsi */
+.slot .q {
+  font-family: var(--font-title);
+  font-weight: 800;
+  font-size: 48px;
+  color: var(--muted);
+}
+
+.vs {
+  font-family: var(--font-title);
+  font-weight: 800;
+  color: var(--muted);
+}
+
+/* Robot seçərkən qutuların tərpənməsi */
+.slot.shake {
+  animation: shake 0.5s;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateY(0); }
+  25%      { transform: translateY(-10px); }
+  75%      { transform: translateY(10px); }
+}
+
+/* =========================================================
+   6. MESAJ VƏ NƏTİCƏ
+   ========================================================= */
+.prompt {
+  text-align: center;
+  font-weight: 600;
+  color: var(--accent);
+  min-height: 24px;
+}
+
+.result {
+  min-height: 64px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: var(--muted);
+  font-family: var(--font-title);
+  font-weight: 800;
+  font-size: clamp(22px, 6vw, 30px);
+}
+
+.result.win {
+  background: var(--win-bg);
+  color: var(--win);
+  border-color: var(--win);
+}
+
+.result.lose {
+  background: var(--lose-bg);
+  color: var(--lose);
+  border-color: var(--lose);
+}
+
+.result.draw {
+  background: var(--draw-bg);
+  color: var(--draw);
+  border-color: var(--draw);
+}
+
+/* =========================================================
+   7. SEÇİM DÜYMƏLƏRİ (Daş, Kağız, Qayçı)
+   ========================================================= */
+.choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.choices button {
+  font: inherit;
+  font-weight: 600;
+  color: var(--fg);
+  background: transparent;
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+  padding: 14px 6px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  transition: transform 0.15s, border-color 0.15s;
+}
+
+.choices button:hover {
+  border-color: var(--accent);
+  transform: translateY(-3px);
+}
+
+.choices button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+  transform: none;
+}
+
+.choices svg {
+  width: 48px;
+  height: 48px;
+  color: var(--accent);
+}
+
+/* =========================================================
+   8. ALT DÜYMƏLƏR VƏ FOKUS
+   ========================================================= */
+.links {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.links button {
+  font: inherit;
+  background: none;
+  border: none;
+  color: var(--muted);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Animasiyanı istəməyən istifadəçilər üçün */
+@media (prefers-reduced-motion: reduce) {
+  .slot.shake { animation: none; }
+  .choices button, .modes button { transition: none; }
+}
+</style>
+
+</head>
+<body>
+<main class="game">
+  <header>
+    <h1>Daş Kağız Qayçı</h1>
+    <p class="sub" id="sub">Kiminlə oynamaq istəyirsən?</p>
+  </header>
+
+  <!-- Rejim seçimi -->
+  <section class="modes" id="menu" aria-label="Oyun rejimi">
+    <button type="button" data-mode="robot">
+      <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="20" width="36" height="28" rx="6" fill="currentColor" fill-opacity=".15"/><path d="M32 20v-8M28 12h8"/><circle cx="25" cy="34" r="3"/><circle cx="39" cy="34" r="3"/><path d="M26 42h12"/></svg>
+      Robot<small>Kompüterə qarşı</small>
+    </button>
+    <button type="button" data-mode="friend">
+      <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="22" cy="24" r="8" fill="currentColor" fill-opacity=".15"/><circle cx="44" cy="24" r="8" fill="currentColor" fill-opacity=".15"/><path d="M8 52c0-8 6-14 14-14s14 6 14 14M30 52c0-8 6-14 14-14s12 6 12 14"/></svg>
+      Dostla<small>2 oyunçu, bir cihaz</small>
+    </button>
+  </section>
+
+  <!-- Oyun ekranı -->
+  <div id="gameView" hidden style="display:contents">
+    <section class="score" aria-label="Hesab">
+      <div><small id="lblA">Qələbə</small><b id="sA">0</b></div>
+      <div><small>Bərabərlik</small><b id="sD">0</b></div>
+      <div><small id="lblB">Məğlubiyyət</small><b id="sB">0</b></div>
+    </section>
+
+    <section class="arena" aria-live="polite">
+      <div class="side"><span id="nameA">Sən</span><div class="slot" id="slotA"></div></div>
+      <div class="vs">VS</div>
+      <div class="side"><span id="nameB">Kompüter</span><div class="slot" id="slotB"></div></div>
+    </section>
+
+    <div class="prompt" id="prompt"></div>
+    <div class="result" id="result" role="status">Birini seç</div>
+
+    <section class="choices" id="choices" aria-label="Seçimlər"></section>
+    <div class="links">
+      <button class="reset" id="reset" type="button">Hesabı sıfırla</button>
+      <button id="back" type="button">Rejimi dəyiş</button>
+    </div>
+  </div>
+</main>
+
+<script>
+/* ===== 1. MƏLUMATLAR ===== */
+
+// Seçimlərin şəkilləri (SVG)
+const ICONS = {
+  das: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"><path d="M12 38 18 20l16-8 18 8 6 18-10 14-20 2z" fill="currentColor" fill-opacity=".15"/><path d="M18 20l14 10 20-10M32 30l-4 24"/></svg>',
+  kagiz: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"><path d="M16 8h24l10 10v38H16z" fill="currentColor" fill-opacity=".15"/><path d="M40 8v10h10M24 30h18M24 38h18M24 46h12"/></svg>',
+  qayci: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="48" r="8" fill="currentColor" fill-opacity=".15"/><circle cx="46" cy="48" r="8" fill="currentColor" fill-opacity=".15"/><path d="M23 42 50 8M41 42 14 8"/></svg>'
+};
+
+// Ekranda görünən adlar
+const NAMES = { das: 'Daş', kagiz: 'Kağız', qayci: 'Qayçı' };
+
+// Kim kimi məğlub edir: daş qayçını, qayçı kağızı, kağız daşı
+const BEATS = { das: 'qayci', qayci: 'kagiz', kagiz: 'das' };
+
+// ['das', 'kagiz', 'qayci']
+const KEYS = Object.keys(NAMES);
+
+// Qısa yol: $('result') = document.getElementById('result')
+const $ = id => document.getElementById(id);
+
+/* ===== 2. OYUNUN VƏZİYYƏTİ ===== */
+
+let mode = null;       // 'robot' və ya 'friend'
+let stage = 'p1';      // dostla rejimində növbə: 'p1' (1-ci oyunçu) və ya 'p2'
+let p1Choice = null;   // 1-ci oyunçunun gizli seçimi
+let busy = false;      // robot "düşünərkən" yeni klikləri bloklayır
+const score = { a: 0, d: 0, b: 0 };  // a: sol oyunçu, d: bərabərlik, b: sağ oyunçu
+
+/* ===== 3. DÜYMƏLƏRİN YARADILMASI ===== */
+
+KEYS.forEach(key => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.innerHTML = ICONS[key] + '<span>' + NAMES[key] + '</span>';
+  button.addEventListener('click', () => {
+    button.blur();   // fokusu götür ki, sonrakı oyunçu hansı düymənin basıldığını görməsin
+    pick(key);
+  });
+  $('choices').appendChild(button);
+});
+
+/* ===== 4. KÖMƏKÇİ FUNKSİYALAR ===== */
+
+// Qutuda şəkil göstərir. hidden=true olsa "?" göstərir
+function show(slot, key, hidden) {
+  slot.classList.toggle('filled', !!key || !!hidden);
+  slot.innerHTML = hidden ? '<span class="q">?</span>' : (key ? ICONS[key] : '');
+}
+
+// Nəticə qutusunun rəngini və yazısını təyin edir
+function setResult(cssClass, text) {
+  $('result').className = 'result ' + cssClass;
+  $('result').textContent = text;
+}
+
+// Seçim düymələrini aktiv və ya passiv edir
+function setButtons(disabled) {
+  document.querySelectorAll('#choices button').forEach(b => b.disabled = disabled);
+}
+
+// Qalibi təyin edir: 'a' (sol), 'b' (sağ) və ya 'draw'
+function judge(a, b) {
+  if (a === b) return 'draw';
+  return BEATS[a] === b ? 'a' : 'b';
+}
+
+// Xalı artırır və ekranda yeniləyir
+function addScore(who) {
+  score[who === 'draw' ? 'd' : who]++;
+  $('sA').textContent = score.a;
+  $('sD').textContent = score.d;
+  $('sB').textContent = score.b;
+}
+
+/* ===== 5. OYUNUN İDARƏ OLUNMASI ===== */
+
+// Rejim seçiləndə menyunu gizlədir, oyun ekranını açır
+function startMode(m) {
+  mode = m;
+  $('menu').hidden = true;
+  $('gameView').hidden = false;
+  $('sub').textContent = m === 'robot'
+    ? 'Seçimini et, kompüter də gizlicə seçsin.'
+    : 'Eyni cihazda növbə ilə seçin.';
+
+  if (m === 'robot') {
+    $('lblA').textContent = 'Qələbə';
+    $('lblB').textContent = 'Məğlubiyyət';
+    $('nameA').textContent = 'Sən';
+    $('nameB').textContent = 'Kompüter';
+  } else {
+    $('lblA').textContent = 'Oyunçu 1';
+    $('lblB').textContent = 'Oyunçu 2';
+    $('nameA').textContent = 'Oyunçu 1';
+    $('nameB').textContent = 'Oyunçu 2';
+  }
+  resetAll();
+}
+
+// Hesabı sıfırlayıb yeni raund başladır
+function resetAll() {
+  score.a = score.d = score.b = 0;
+  ['sA', 'sD', 'sB'].forEach(id => $(id).textContent = 0);
+  newRound();
+}
+
+// Yalnız raundu təmizləyir
+function newRound() {
+  stage = 'p1';
+  p1Choice = null;
+  busy = false;
+  show($('slotA'), null);
+  show($('slotB'), null);
+  setButtons(false);
+  setResult('', 'Birini seç');
+  $('prompt').textContent = mode === 'friend'
+    ? 'Oyunçu 1, seçimini et (Oyunçu 2 baxmasın)'
+    : '';
+}
+
+// Hər düyməyə basılanda işləyir
+function pick(choice) {
+  if (busy) return;
+  if (mode === 'robot') return playRobot(choice);
+
+  // Dostla rejimi
+  if (stage === 'p1') {
+    // 1-ci oyunçu seçdi: seçimi saxla, ekranda gizlət
+    p1Choice = choice;
+    stage = 'p2';
+    show($('slotA'), null, true);
+    show($('slotB'), null);
+    setResult('', 'Oyunçu 1 seçdi');
+    $('prompt').textContent = 'Oyunçu 2, indi sən seç';
+  } else {
+    // 2-ci oyunçu seçdi: hər iki seçimi aç və nəticəni göstər
+    const outcome = judge(p1Choice, choice);
+    show($('slotA'), p1Choice);
+    show($('slotB'), choice);
+    addScore(outcome);
+
+    if (outcome === 'draw') setResult('draw', 'Bərabərlik');
+    else if (outcome === 'a') setResult('win', 'Oyunçu 1 qalib!');
+    else setResult('win', 'Oyunçu 2 qalib!');
+
+    $('prompt').textContent = 'Növbəti raund: Oyunçu 1, seçimini et';
+    stage = 'p1';
+    p1Choice = null;
+  }
+}
+
+// Robota qarşı oyun
+function playRobot(player) {
+  busy = true;
+  setButtons(true);
+  setResult('', '...');
+  show($('slotA'), player);
+  show($('slotB'), null);
+  ['slotA', 'slotB'].forEach(id => $(id).classList.add('shake'));
+
+  // Kompüter təsadüfi seçim edir
+  const comp = KEYS[Math.floor(Math.random() * KEYS.length)];
+
+  // 0,6 saniyə sonra nəticəni göstər
+  setTimeout(() => {
+    ['slotA', 'slotB'].forEach(id => $(id).classList.remove('shake'));
+    show($('slotB'), comp);
+    const outcome = judge(player, comp);
+    addScore(outcome);
+
+    if (outcome === 'a') setResult('win', 'Qələbə!');
+    else if (outcome === 'b') setResult('lose', 'Məğlubiyyət');
+    else setResult('draw', 'Bərabərlik');
+
+    setButtons(false);
+    busy = false;
+  }, 600);
+}
+
+/* ===== 6. DÜYMƏLƏRİN BAĞLANMASI ===== */
+
+// Menyudakı "Robot" və "Dostla" düymələri
+document.querySelectorAll('#menu button').forEach(b =>
+  b.addEventListener('click', () => startMode(b.dataset.mode)));
+
+$('reset').addEventListener('click', resetAll);
+
+$('back').addEventListener('click', () => {
+  $('gameView').hidden = true;
+  $('menu').hidden = false;
+  $('sub').textContent = 'Kiminlə oynamaq istəyirsən?';
+});
+</script>
+</body>
+</html>
